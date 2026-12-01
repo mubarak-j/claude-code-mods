@@ -1,15 +1,33 @@
 import type { Evidence, UpdateOp } from '../types'
+import { fileTitle } from './vault'
 
 export type NoteData = { title: string; topic: string; learned: string; updated: string; sources: string[]; tags: string[]; body: string; evidence: string[]; related: string[] }
 
 export const HUB_START = '<!-- obsidian-knowledge:start -->'
 export const HUB_END = '<!-- obsidian-knowledge:end -->'
 
-const links = (names: string[]) => names.map((n) => `[[${n}]]`).join(', ')
+// Sonnet writes tags and link titles, so keep only what Obsidian reads as one tag or one link target.
+const linkNames = (names: string[]) => [...new Set(names.map(fileTitle).filter(Boolean))]
+const links = (names: string[]) => linkNames(names).map((n) => `[[${n}]]`).join(', ')
+
+// A tag holds letters, digits, _, - and /, and Obsidian needs one non-digit; a letter is the safe test.
+export function tagOf(raw: string): string {
+  const t = raw.trim().replace(/^#+/, '').replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_/-]/gu, '').replace(/\/{2,}/g, '/').replace(/^\/+|\/+$/g, '')
+  return /\p{L}/u.test(t) ? t : ''
+}
+
+// A code span stops Obsidian from reading tool output as tags, links or formatting.
+function codeSpan(text: string): string {
+  const t = text.replace(/\s+/g, ' ').trim()
+  const fence = '`'.repeat(Math.max(0, ...(t.match(/`+/g) ?? []).map((r) => r.length)) + 1)
+  const pad = t.startsWith('`') || t.endsWith('`') ? ' ' : ''
+  return `${fence}${pad}${t}${pad}${fence}`
+}
 
 export function renderNote(n: NoteData): string {
-  const head = ['---', `topic: ${n.topic}`, `learned: ${n.learned}`, `updated: ${n.updated}`, 'sources:', ...n.sources.map((s) => `  - ${s}`), `tags: [${n.tags.join(', ')}]`, '---']
-  const related = n.related.length ? `\n\n## Related\n\n${links(n.related)}` : ''
+  const head = ['---', `topic: ${n.topic}`, `learned: ${n.learned}`, `updated: ${n.updated}`, 'sources:', ...n.sources.map((s) => `  - ${s}`), `tags: [${[...new Set(n.tags.map(tagOf).filter(Boolean))].join(', ')}]`, '---']
+  const rel = links(n.related)
+  const related = rel ? `\n\n## Related\n\n${rel}` : ''
   return `${head.join('\n')}\n\n# ${n.title}\n\n${n.body}\n\n## Evidence\n\n${n.evidence.join('\n')}${related}\n`
 }
 
@@ -37,7 +55,7 @@ export function parseFrontmatter(text: string): { topic?: string; learned?: stri
 }
 
 export function evidenceLine(e: Evidence, date: string): string {
-  return `- ${e.source}: "${e.quote}" (${date})`
+  return `- ${e.source}: ${codeSpan(e.quote)} (${date})`
 }
 
 export function applyUpdate(text: string, op: UpdateOp, date: string, source: string): string {
@@ -50,7 +68,8 @@ export function applyUpdate(text: string, op: UpdateOp, date: string, source: st
   const lines = op.evidence.map((e) => evidenceLine(e, date)).join('\n')
   const at = t.indexOf('\n## Evidence\n')
   if (at < 0) {
-    const related = op.related.length ? `\n\n## Related\n\n${links(op.related)}` : ''
+    const rel = links(op.related)
+    const related = rel ? `\n\n## Related\n\n${rel}` : ''
     return `${t.trimEnd()}\n\n${op.addition}\n\n## Evidence\n\n${lines}${related}\n`
   }
   const before = t.slice(0, at).trimEnd()
@@ -58,7 +77,7 @@ export function applyUpdate(text: string, op: UpdateOp, date: string, source: st
   const rel = rest.indexOf('\n## Related')
   const evidence = (rel < 0 ? rest : rest.slice(0, rel)).trimEnd()
   let related = rel < 0 ? '' : rest.slice(rel + 1).trimEnd()
-  const fresh = op.related.filter((r) => !related.includes(`[[${r}]]`))
+  const fresh = linkNames(op.related).filter((r) => !related.includes(`[[${r}]]`))
   if (fresh.length) related = related ? `${related}, ${links(fresh)}` : `## Related\n\n${links(fresh)}`
   return `${before}\n\n${op.addition}\n\n${evidence}\n${lines}${related ? `\n\n${related}` : ''}\n`
 }

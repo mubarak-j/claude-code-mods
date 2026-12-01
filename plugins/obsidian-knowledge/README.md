@@ -82,12 +82,14 @@ What the system does, and under which conditions, in plain sentences.
 
 ## Evidence
 
-- Bash: "<quoted output>" (2026-11-03)
+- Bash: `<quoted output>` (2026-11-03)
 
 ## Related
 
 [[ApplicationSet controller]], [[Redis outage causes sync loops]]
 ```
+
+Each evidence quote is inline code, so Obsidian does not read tool output as tags or links. The mod removes characters that Obsidian does not allow in tags and link titles.
 
 Each folder has a hub note named after the folder, with one link for each note and subfolder. The mod writes these links between two marker comments, and keeps any text you add outside them.
 
