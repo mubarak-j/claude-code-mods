@@ -4,7 +4,7 @@ A Claude Code mod that holds every MCP server at session start. A held server co
 
 ## Why
 
-Each connected MCP server adds its tool descriptions to every request. Servers that a project does not use raise the token count of each session and fill the tool list. Claude Code has no global setting that turns MCP servers off for every project.
+Each connected MCP server starts a process or a network connection, and some servers ask you to sign in. Tool search is on by default. When Claude searches for a tool, it loads that tool's schema. Each connected server still adds its tool names and its instructions to every request. Servers that a project does not use add these costs to every session. Claude Code has no global setting that turns MCP servers off for every project. The built-in `/mcp disable` command turns servers off for one project at a time.
 
 ## How it works
 
@@ -39,7 +39,7 @@ To clear the stored allows for the current project, run `/mcp-forget`. The serve
 
 - If another installed mod answers `AskUserQuestion` dialogs, that mod can answer the scope dialog too.
 - If a headless plugin install, sync or reload brings in a server, Claude Code does not ask the mod, so that server connects.
-- If Claude Code adds a new built-in MCP server, the mod holds it until its name is added to `BUILT_IN` in `hooks/register.ts`.
+- If Claude Code adds a new built-in MCP server, the mod holds it until its name is added to `BUILT_IN` in `hooks/register.ts`. The mod matches built-in servers by name, because Claude Code reports a built-in server with the same provider as a user server.
 
 ## Install
 
