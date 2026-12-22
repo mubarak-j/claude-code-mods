@@ -22,6 +22,11 @@ async function bump($: $, patch: { index?: number; editing?: boolean } = {}) {
   await update($, review, (r) => ({ ...r, ...patch, rev: r.rev + 1 }))
 }
 
+// The engine reuses a drawn pane until state it read changes, so a queue change on disk needs this.
+export async function refresh($: $) {
+  await bump($)
+}
+
 export function itemView(item: QueueItem): { heading: string; text: string } {
   if (!('ops' in item)) return { heading: `[${item.kind}] ${item.folder}`, text: item.moves.map((m) => `${m.from} -> ${m.to}`).join('\n') }
   const heading = `[${item.kind}] ${item.target}`
