@@ -16,7 +16,8 @@ export type Fake = {
   commands: string[]
 }
 
-const err = (code: string, path: string) => Object.assign(new Error(`${code}: ${path}`), { code })
+// Like the engine: the code is only the end of the message, with no `code` property.
+const err = (code: string, path: string) => new Error(`${path} failed: ${code}`)
 const LIMIT = 4096
 
 export function fake(opts: {

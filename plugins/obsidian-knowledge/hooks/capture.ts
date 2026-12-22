@@ -4,7 +4,7 @@ import { checkOps, closestNotes, draftPart } from './draft'
 import { day } from './note'
 import { allCursors, enqueue, getCursor, isDropped, setCursor } from './queue'
 import { CHUNK_CHARS, type Part, afterUuid, corpus, fromJsonl, hasToolCalls, readSince, splitTurns, withAgents } from './transcript'
-import { type Vault, folders, hash, insidePath, listNotes, openVault } from './vault'
+import { type Vault, failedWith, folders, hash, insidePath, listNotes, openVault } from './vault'
 
 type $ = EngineInterface
 
@@ -35,7 +35,7 @@ export function runSerial<T>(job: () => Promise<T>): Promise<T> {
 export const pendingLine = (n: number): string | undefined => (n === 0 ? undefined : `${n} vault draft${n === 1 ? '' : 's'} pending, /vault-review`)
 
 const warned = new Set<string>()
-const denied = (e: unknown) => ['EPERM', 'EACCES'].includes((e as { code?: string })?.code ?? '')
+const denied = (e: unknown) => failedWith(e, 'EPERM', 'EACCES')
 
 async function warn($: $, folder: string) {
   const id = await $.session.id()

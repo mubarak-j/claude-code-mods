@@ -6,7 +6,9 @@ export type NoteFile = { path: string; title: string; folder: string; isHub: boo
 
 const parent = (p: string) => p.slice(0, p.lastIndexOf('/')) || '/'
 const join = (a: string, b: string) => (a === '/' ? `/${b}` : `${a}/${b}`)
-const missing = (e: unknown) => (e as { code?: string })?.code === 'ENOENT'
+// $.fs rejects with the code at the end of the message (` failed: ENOENT`) and sets no `code` property.
+export const failedWith = (e: unknown, ...codes: string[]) => codes.some((c) => new RegExp(` failed: ${c}\\b`).test((e as Error)?.message ?? ''))
+const missing = (e: unknown) => failedWith(e, 'ENOENT')
 
 // Real path of `p`, or of its nearest existing ancestor plus the rest.
 async function realOf($: E, p: string): Promise<string> {
