@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 import { IDLE_MS, type Options, capture, captureCompaction, catchUp, pendingLine } from './capture'
 import { getCursor, loadQueue, setCursor } from './queue'
-import { PANE, renderPane, unavailable } from './pane'
+import { PANE, refresh, renderPane, unavailable } from './pane'
 import { formatHits, search, toolDescription, topics } from './search'
 import { listNotes, openVault } from './vault'
 
@@ -71,11 +71,13 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'vault-capture' }, async ($) => {
     const r = await capture($, opts)
+    await refresh($)
     return { text: 'skipped' in r ? `Nothing drafted: ${r.skipped}.` : `Drafted ${r.drafted}, ${r.pending} pending.` }
   }).catch(() => ({ text: 'vault-capture failed.' }))
 
   on('command.run', { command: 'vault-review' }, async ($) => {
     await $.ui.open({ id: PANE, title: 'Vault review' })
+    await refresh($)
     return { text: 'Vault review opened.' }
   }).catch(() => ({ text: 'vault-review failed.' }))
 

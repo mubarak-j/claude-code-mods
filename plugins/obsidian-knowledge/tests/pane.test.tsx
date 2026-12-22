@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { fake } from './fake'
-import { FAILED, REQUEUED, advance, approveAt, currentNotice, dropAt, itemView, review, saveEdit, startEdit } from '../hooks/pane'
+import { FAILED, REQUEUED, advance, approveAt, currentNotice, dropAt, itemView, refresh, review, saveEdit, startEdit } from '../hooks/pane'
 import { enqueue, enqueueMove, loadQueue } from '../hooks/queue'
 import { read } from 'claude-code'
 
@@ -148,4 +148,11 @@ test('item views name the kind and target', () => {
   expect(itemView(up).heading).toBe('[update] ArgoCD/Sync.md')
   expect(itemView(up).text).toContain('more')
   expect(itemView(up).text).toContain('- Bash: "q"')
+})
+
+test('refresh writes the review state, so the engine draws the pane again', async () => {
+  const f = await queued('Sync')
+  const before = (await read(f.$, review)).rev
+  await refresh(f.$)
+  expect((await read(f.$, review)).rev).toBe(before + 1)
 })
